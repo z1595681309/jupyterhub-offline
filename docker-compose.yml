@@ -1,0 +1,26 @@
+name: jupyterhub-offline
+services:
+  hub:
+    image: offline-hub:1.0.0
+    pull_policy: never
+    restart: unless-stopped
+    command: ["jupyterhub", "-f", "/etc/jupyterhub/jupyterhub_config.py"]
+    environment:
+      HUB_ADMIN: "${HUB_ADMIN:?Set HUB_ADMIN to your chosen administrator username}"
+      EXECUTION_IMAGES: "${EXECUTION_IMAGES:-offline-notebook:1.0.0}"
+    ports:
+      - "127.0.0.1:${HUB_PORT:-8000}:8000"
+    volumes:
+      - ./jupyterhub_config.py:/etc/jupyterhub/jupyterhub_config.py:ro
+      - hub-data:/srv/jupyterhub
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - ingress
+      - notebook
+volumes:
+  hub-data:
+networks:
+  ingress:
+  notebook:
+    name: jupyterhub-offline-notebook
+    internal: true

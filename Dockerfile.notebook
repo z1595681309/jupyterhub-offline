@@ -1,0 +1,5 @@
+FROM quay.io/jupyter/base-notebook:2026-10-26@sha256:24c361de0719fc1f07af93b65933a01e82d3b7c75f01869d5f0003f104ad52e6
+RUN pip install --no-cache-dir 'jupyterhub==5.5.4' && pip check
+USER root
+COPY --chmod=0755 offline-run /usr/local/bin/offline-run
+USER 1000
