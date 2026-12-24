@@ -1,0 +1,41 @@
+name: Publish v1.0.0 offline images to GHCR
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-ghcr.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - name: Download and verify the tested v1.0.0 release archives
+        run: |
+          gh release download v1.0.0 --pattern 'offline-*-linux-amd64.tar.gz'
+          sha256sum --check <<'CHECKSUMS'
+          308c5fdcbee5593f559df453078d4bdd71c03b6bbf29eddcb39ded4a88396f83  offline-hub-linux-amd64.tar.gz
+          0f866153db681c230b223fae8b8ef279e7780661ba0a479b45d6f6844bf9da2d  offline-notebook-linux-amd64.tar.gz
+          CHECKSUMS
+
+      - name: Publish to GHCR
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$OWNER" --password-stdin
+          for image in hub notebook; do
+            archive="offline-${image}-linux-amd64.tar.gz"
+            source="offline-${image}:1.0.0"
+            target="ghcr.io/${OWNER}/jupyterhub-offline-${image}:1.0.0"
+            docker load --input "$archive"
+            test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$source")" = linux/amd64
+            docker tag "$source" "$target"
+            docker push "$target"
+          done
